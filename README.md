@@ -21,8 +21,16 @@ crash or version mismatch must not crash the core.
 ## Build and test
 
 ```sh
+make verify   # lint + all tests
+make lint     # rustfmt check + clippy -D warnings
+```
+
+Equivalent direct commands:
+
+```sh
 cargo test --all-targets --all-features
 cargo clippy --all-targets --all-features -- -D warnings
+cargo fmt --all --check
 ```
 
 Run the socket server:
