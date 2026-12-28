@@ -12,11 +12,5 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      - name: Format
-        run: cargo fmt --all --check
-
-      - name: Lint
-        run: cargo clippy --all-targets --all-features -- -D warnings
-
-      - name: Test
-        run: cargo test --all-targets --all-features
+      - name: Verify
+        run: make verify
