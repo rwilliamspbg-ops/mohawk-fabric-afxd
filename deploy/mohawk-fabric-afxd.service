@@ -1,0 +1,36 @@
+# Requires a dedicated unprivileged account (create before enabling):
+#   groupadd --system afxd
+#   useradd --system --gid afxd --no-create-home --shell /usr/sbin/nologin afxd
+# The binary is expected at /usr/local/bin/mohawk-fabric-afxd (see Dockerfile).
+
+[Unit]
+Description=Mohawk Fabric AF_XDP plugin daemon
+After=network.target
+
+[Service]
+Type=simple
+User=afxd
+Group=afxd
+RuntimeDirectory=mohawk-fabric-afxd
+RuntimeDirectoryMode=0750
+ExecStart=/usr/local/bin/mohawk-fabric-afxd --socket /run/mohawk-fabric-afxd/mohawk-fabric-afxd.sock --log-level info
+Restart=on-failure
+RestartSec=2
+LimitNOFILE=65536
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

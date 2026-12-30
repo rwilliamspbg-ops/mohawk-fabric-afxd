@@ -1,0 +1,83 @@
+name: release
+
+# Build-only release workflow. It uploads artifacts for a v* tag and does not
+# create a GitHub release or push anything.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: build x86_64-unknown-linux-gnu
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry and build output
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-release-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-release-
+
+      - name: Read package version
+        id: meta
+        run: |
+          version="$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "mohawk-fabric-afxd") | .version')"
+          test -n "$version"
+          test "$version" = "${GITHUB_REF_NAME#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Verify
+        run: make verify
+
+      - name: Build release binary with locked dependencies
+        run: cargo build --release --locked --target x86_64-unknown-linux-gnu
+
+      - name: Package release tarball and checksums
+        run: |
+          set -euo pipefail
+          version="${{ steps.meta.outputs.version }}"
+          name="mohawk-fabric-afxd-${version}-x86_64-unknown-linux-gnu"
+          stage="dist/${name}"
+
+          mkdir -p "${stage}"
+          cp target/x86_64-unknown-linux-gnu/release/mohawk-fabric-afxd "${stage}/"
+          cp LICENSE README.md deploy/mohawk-fabric-afxd.service "${stage}/"
+
+          cd dist
+          tar -czf "${name}.tar.gz" "${name}"
+          sha256sum "${name}.tar.gz" > SHA256SUMS
+          tar -tzf "${name}.tar.gz" > /dev/null
+          sha256sum -c SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mohawk-fabric-afxd-${{ steps.meta.outputs.version }}-x86_64-unknown-linux-gnu
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
