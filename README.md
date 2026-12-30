@@ -277,6 +277,14 @@ behind the existing IPC/transport boundary so the core contract does not change;
 zero-copy and privilege separation are open design questions, not v0.2.0
 features.
 
+A default-off `afxd-datapath` Cargo feature now exposes pure-Rust framing, session,
+chunk-reassembly, and metrics building blocks with deterministic unit/property
+tests. It contains no AF_XDP socket, XDP program, UMEM/rings, privileged syscall,
+or hardware path, and it is not a datapath or a performance result. See
+[PHASE2_SCAFFOLD.md](docs/PHASE2_SCAFFOLD.md) and the
+[privileged integration plan](docs/PHASE2_PRIVILEGED_INTEGRATION_PLAN.md); the
+lab checklist is in [LAB_PRIVILEGED_CHECKLIST.md](docs/LAB_PRIVILEGED_CHECKLIST.md).
+
 Non-goals for v0.2.0: AF_XDP, mTLS, zero-copy, remote plugin over untrusted
 networks, configuration files, `sd_notify`, and per-client rate limiting.
 
