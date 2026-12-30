@@ -1,13 +1,27 @@
 [package]
 name = "mohawk-fabric-afxd"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 rust-version = "1.82"
 description = "Optional AGPL-3.0 AF_XDP transport plugin for Mohawk Fabric"
+repository = "https://github.com/rwilliamspbg-ops/mohawk-fabric-afxd"
+homepage = "https://github.com/rwilliamspbg-ops/mohawk-fabric-afxd"
+documentation = "https://github.com/rwilliamspbg-ops/mohawk-fabric-afxd#readme"
+keywords = ["afxd", "xdp", "json-rpc", "transport"]
+categories = ["network-programming"]
+publish = false
 
 [dependencies]
+ctrlc = "3"
+signal-hook = "0.3"
 serde_json = "1"
 
-[dev-dependencies]
-serde_json = "1"
+# No optional features in 0.2.0: every build has the same transport/IPC surface.
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+strip = true
