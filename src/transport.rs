@@ -135,10 +135,16 @@ impl Listener for TcpListener {
 
 struct ActiveGuard {
     stats: Arc<Stats>,
+    active: Arc<AtomicU64>,
 }
 
 impl Drop for ActiveGuard {
     fn drop(&mut self) {
+        // The max-check counter must be decremented too. Previously only the
+        // stats counter was decremented, so once the server reached
+        // max_connections it rejected every future connection even after the
+        // existing ones closed.
+        self.active.fetch_sub(1, Ordering::Relaxed);
         self.stats.connection_closed();
     }
 }
@@ -169,9 +175,11 @@ fn spawn_connection<S>(
         .name("afxd-connection".to_string())
         .spawn(move || {
             active.fetch_add(1, Ordering::Relaxed);
+            let active_guard = Arc::clone(&active);
             spawn_stats.connection_active();
             let _guard = ActiveGuard {
                 stats: Arc::clone(&spawn_stats),
+                active: active_guard,
             };
             handle_connection(stream, config, api, spawn_stats, spawn_logger, shutdown);
         });
