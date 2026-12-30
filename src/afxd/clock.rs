@@ -42,11 +42,19 @@ impl ManualClock {
     /// Advance the clock without sleeping.
     pub fn advance(&mut self, duration: Duration) {
         let delta = u64::try_from(duration.as_nanos()).unwrap_or(u64::MAX);
-        let _ = self
-            .offset_ns
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
-                Some(current.saturating_add(delta))
-            });
+        let mut current = self.offset_ns.load(Ordering::Relaxed);
+        loop {
+            let next = current.saturating_add(delta);
+            match self.offset_ns.compare_exchange_weak(
+                current,
+                next,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => break,
+                Err(actual) => current = actual,
+            }
+        }
     }
 
     /// Set the clock offset directly (useful for exact-boundary tests).
