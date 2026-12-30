@@ -38,12 +38,14 @@ throughput/latency/WAN/full-model claim from loopback or scaffold runs.
 | Latency | TCP 50 sequential; Unix pipelining 100 | p50 38 µs, p95 73 µs, first-sample max 49.6 ms; 100/100 | real route (loopback) | No production/WAN claim; max is the first connection sample |
 | systemd | `systemd-analyze verify` on a temp unit with the built binary | exit 0 | static | Service not started/installed; deploy step remains |
 | Clean rebuild | `cargo clean` + build/test | 49/49 + 2/2 | clean tree | Confirms the debug cache staleness was local, not a code issue |
+| AF_XDP bench harness (final release) | `python3 bench/bench_transport.py --binary target/release/mohawk-fabric-afxd --transport both --requests 1000 --warmup 500 --pipeline 32 --json --out /tmp/final-bench.json` | exit 0; gates passed; both transports pipelining supported (window 32); unix pipelined 90,232 ops/s, TCP pipelined 47,313, TCP sequential 20,237 | real route (loopback) | single-client/Python overhead; no production/AF_XDP claim |
 
 Merged branches: `phase1/packaging` (d86b985), `phase1/docs` (a8a6f55),
 `phase1/afxd-design` (d7be9f9: `bench/bench_transport.py`, `bench/README.md`,
 `docs/AF_XDP_DESIGN.md`), `phase1/tests` (340edd7: conformance/harness/ipc),
 core hardening (941ec9a), core max fix (7efa202), integration merge
-(14e01e8). This report is docs-only on top of that tree.
+(14e01e8). The CI workflow fix (`8b8b160`: install rustfmt/clippy on every matrix leg) is on top of
+that tree; this report is docs-only on top of it.
 
 ## Release checklist
 
@@ -51,6 +53,7 @@ core hardening (941ec9a), core max fix (7efa202), integration merge
 - [x] Default gate green on the merged tree (`make verify` exit 0, 49/49 + 2/2)
 - [x] Real-route lifecycle + fail-closed negatives (Docker auth positive/negative; max reject/release)
 - [x] Clean build/package/Docker; clean target rebuild
+- [x] CI matrix green on the workflow-fix SHA (`8b8b160`): stable + 1.82.0
 - [ ] SBOM, signing/verify, license/AGPL scan, architecture execution — pre-tag gates, not included
 - [ ] Clean commit/tag; final artifact set rebuilt/signed/checksummed — not a tagged release
 - [ ] README/phase tables/report updated with final counts — this report; README/CHANGELOG from the docs branch
@@ -61,8 +64,10 @@ core hardening (941ec9a), core max fix (7efa202), integration merge
    benchmark per `docs/AF_XDP_DESIGN.md`; the existing harness is the starting point.
 2. **Systemd service not started/installed** — static verify passes; deployment needs the
    `afxd` user, binary path, token file permissions, and enable/start (user/root action).
-3. **CI pending on the PR** — local gate is green; watch the exact PR head SHA and fix/re-push
-   if the hosted check is red. Do not treat a green run on another SHA as evidence.
+3. **CI** — stable and 1.82.0 pass on workflow-fix SHA `8b8b160` (run 52794635831).
+   The initial 1.82.0 failure was environmental: the minimal toolchain profile omitted
+   rustfmt, so `cargo fmt --check` failed; the workflow now installs `rustfmt, clippy`.
+   This docs-only commit re-runs CI; the final PR-head run is the proof.
 4. **SBOM/signing/tag/release assets not produced** — post-review pre-tag gates.
 5. **Loopback latency is not production latency** — the 49 ms sample is the first
    connection; p50/p95 are loopback only. No WAN/full-model claims.
