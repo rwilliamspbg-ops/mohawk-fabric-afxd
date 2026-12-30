@@ -17,7 +17,13 @@ ctrlc = "3"
 signal-hook = "0.3"
 serde_json = "1"
 
-# No optional features in 0.2.0: every build has the same transport/IPC surface.
+# The AF_XDP datapath remains unimplemented. This optional feature exposes the
+# default-off pure-Rust scaffold (framing, sessions, chunk reassembly, metrics)
+# and contains no privileged syscalls, XDP programs, UMEM/rings, or hardware
+# paths. Existing Phase 1 builds are unaffected because the feature is off.
+[features]
+default = []
+afxd-datapath = []
 
 [profile.release]
 opt-level = 3
