@@ -31,6 +31,10 @@ jobs:
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ matrix.toolchain }}
+          # The default profile is minimal and omits rustfmt/clippy; make verify
+          # runs both, so install them on every matrix leg (the 1.82.0 leg was
+          # failing at cargo fmt with "cargo-fmt is not installed").
+          components: rustfmt, clippy
 
       - name: Cache cargo registry and build output
         uses: actions/cache@v4
